@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABT Tracker – Activity-Based Therapy Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0B2545; --navy-2:#13315C; --teal:#0A7C7C; --teal-d:#075E5E; --teal-l:#E3F4F4;
+  --bg:#F3F7FA; --card:#fff; --line:#B8C7D4; --muted:#44586B; --err:#B3261E; --err-l:#FDECEA; --ok:#1B6B3A;
+}
+*{box-sizing:border-box}
+html{font-size:18px}
+body{margin:0;font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--navy);line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--navy);outline-offset:2px;box-shadow:0 0 0 2px #fff}
+.skip{position:absolute;left:-999px}
+.skip:focus{left:8px;top:8px;background:#fff;padding:8px 12px;z-index:50}
+
+/* layout */
+.hdr{background:var(--navy);color:#fff;position:sticky;top:0;z-index:10}
+.hdr-in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:64px}
+.hdr h1{font-size:1.15rem;margin:0;flex:1}
+.hdr .back{background:transparent;border:2px solid #fff;color:#fff;border-radius:12px;min-height:48px;padding:0 16px;cursor:pointer;font-weight:700}
+.hdr .back:focus-visible{outline-color:#fff;box-shadow:none}
+main{max-width:760px;margin:0 auto;padding:20px 16px 140px}
+h2{font-size:1.5rem;margin:8px 0 4px}
+h3{font-size:1.15rem;margin:0}
+.sub{color:var(--muted);margin:0 0 16px}
+
+/* buttons */
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;padding:12px 20px;border-radius:16px;border:3px solid var(--navy);background:#fff;color:var(--navy);font-weight:700;font-size:1.1rem;cursor:pointer;text-align:center}
+.btn:hover{background:var(--teal-l)}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.primary:hover{background:var(--teal-d);border-color:var(--teal-d)}
+.btn.navy{background:var(--navy);color:#fff}
+.btn.navy:hover{background:var(--navy-2)}
+.btn.small{min-height:52px;width:auto;font-size:1rem;padding:8px 16px;border-width:2px}
+.btn:disabled,.btn[aria-disabled=true]{background:#E6ECF1;border-color:#C5D0DA;color:#5B6E80;cursor:not-allowed}
+.stack{display:grid;gap:14px}
+
+/* cards */
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px}
+.card + .card{margin-top:16px}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.pill{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--teal-l);color:var(--teal-d);border:1px solid var(--teal)}
+.pill.soon{background:#EEF2F6;color:#44586B;border-color:#B8C7D4}
+.note{background:var(--teal-l);border-left:6px solid var(--teal);padding:12px 14px;border-radius:8px;font-size:.95rem}
+.ok{background:#E7F5EC;border-left-color:var(--ok)}
+
+/* home */
+.hero{text-align:center;padding:24px 8px 8px}
+.logo{width:84px;height:84px;margin:0 auto 12px;display:block}
+.hero h2{font-size:2rem}
+.hero p{max-width:32ch;margin:0 auto 24px;color:var(--muted)}
+
+/* activity list */
+.act{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:76px;padding:14px 18px;border-radius:16px;border:3px solid var(--line);background:#fff;text-align:left;cursor:default}
+.act strong{font-size:1.1rem}
+.act.on{border-color:var(--teal);cursor:pointer}
+.act.on:hover{background:var(--teal-l)}
+.act:disabled{color:#5B6E80;background:#F1F4F7}
+
+/* form */
+.field{margin-bottom:16px}
+label,legend{display:block;font-weight:700;margin-bottom:6px;padding:0}
+fieldset{border:0;margin:0 0 16px;padding:0;min-width:0}
+.req{color:var(--err);font-weight:700}
+.hint{font-size:.9rem;color:var(--muted);margin:-2px 0 6px}
+input[type=text],input[type=date],select,textarea{width:100%;min-height:56px;padding:10px 14px;border:2px solid #6B8196;border-radius:12px;background:#fff;font-size:1.05rem}
+textarea{min-height:120px}
+select{appearance:auto}
+.grid{display:grid;gap:0 14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.inline{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{position:relative;margin:0;font-weight:400}
+.chip input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.chip span{display:flex;align-items:center;gap:8px;min-height:56px;padding:8px 16px;border:2px solid #6B8196;border-radius:12px;background:#fff;font-size:1rem}
+.chip span::before{content:"";width:22px;height:22px;border:2px solid #6B8196;border-radius:6px;flex:none;background:#fff}
+.chip.radio span::before{border-radius:50%}
+.chip input:checked + span{background:var(--teal-l);border-color:var(--teal);font-weight:700}
+.chip input:checked + span::before{background:var(--teal);border-color:var(--teal);box-shadow:inset 0 0 0 4px #fff}
+.chip input:focus-visible + span{outline:3px solid var(--navy);outline-offset:2px}
+
+details.sec{border:2px solid var(--line);border-radius:14px;margin:14px 0;background:#FAFCFD}
+details.sec>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:60px;padding:10px 16px;cursor:pointer;font-weight:700;list-style:none}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"+";font-size:1.6rem;line-height:1;color:var(--teal-d);flex:none;width:32px;text-align:center}
+details.sec[open]>summary::after{content:"\2212"}
+details.sec[open]>summary{border-bottom:2px solid var(--line)}
+.secbody{padding:16px}
+.badge{font-size:.8rem;font-weight:400;color:var(--muted);margin-left:auto}
+table.ref{border-collapse:collapse;width:100%;font-size:.95rem}
+table.ref td,table.ref th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:3px solid var(--navy);padding:12px 16px;z-index:9}
+.bar-in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 2fr;gap:12px}
+
+/* summary */
+dl{margin:0}
+.row{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:8px;padding:8px 0;border-bottom:1px solid #E1E8EE}
+.row:last-child{border-bottom:0}
+dt{color:var(--muted)}
+dd{margin:0;font-weight:700}
+.errs{background:var(--err-l);border:2px solid var(--err);border-radius:14px;padding:14px 18px;margin-bottom:16px}
+.errs ul{margin:6px 0 0;padding-left:20px}
+.sess{display:block;width:100%;text-align:left;cursor:pointer;background:#fff;border:3px solid var(--line);border-radius:16px;padding:16px 18px;min-height:76px}
+.sess:hover{border-color:var(--teal);background:var(--teal-l)}
+.sess+.sess{margin-top:12px}
+.meta{color:var(--muted);font-size:.95rem}
+@media (max-width:480px){html{font-size:17px}.row{grid-template-columns:1fr;gap:0}.bar-in{grid-template-columns:1fr}.bar-in .btn:first-child{order:2}}
+@media (prefers-reduced-motion:no-preference){.btn,.chip span{transition:background .15s,border-color .15s}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="root"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+/* ---------- Options (from the ABT Tracking Tool, Treadmill Walking, pp. 1-4) ---------- */
+const BORG_LABELS = {7:"Very, very light",9:"Very light",11:"Fairly light",13:"Somewhat hard",15:"Hard",17:"Very hard",19:"Very, very hard"};
+const BORG = Array.from({length:15},(_,i)=>{const n=i+6;return [String(n), BORG_LABELS[n]?`${n} – ${BORG_LABELS[n]}`:String(n)]});
+const SPEED_UNITS = [["meters/second","meters/second"],["miles/hour","miles/hour"],["kilometers/hour","kilometers/hour"]];
+const DIST_UNITS = [["metres","metres"],["miles","miles"]];
+const BWS = Array.from({length:21},(_,i)=>[String(i*5),`${i*5}%`]);
+const PEOPLE = ["0","1","2","3"];
+const PARTS = ["Feet","Left leg","Right leg","Pelvis/trunk","Arms"];
+const ASSIST = [
+  "No assist (participant provides 100% of the effort)",
+  "Minimal (participant provides 75-99% of the effort)",
+  "Moderate (participant provides 50-74% of the effort)",
+  "Maximal (participant provides 25-49% of the effort)",
+  "Total assist (participant provides less than 25% of the effort)"];
+const LIMB = ["Side rail","Forward rail"];
+const BRACES = ["AFO","KAFO"];
+const DIFF = ["Incline","Decline","Backward walking","Sideway walking","Obstacle walking","Added resistance (e.g. weights, bands)"];
+const TALK = [
+  ["I","Stage I: Able to speak/sing comfortably (low intensity; <50% HRmax)"],
+  ["II","Stage II: Able to speak with mild difficulty; unable to sing (moderate intensity, 50-75% HRmax)"],
+  ["III","Stage III: Able to speak with extreme difficulty (high intensity; >75% HRmax)"]];
+const PHASE = ["Stance","Swing"];
+const WAVE = ["Symmetric","Asymmetric"];
+
+const ACTIVITIES = [
+  {id:"treadmill", name:"Treadmill Walking", desc:"Any walking practice completed on a treadmill", on:true},
+  {id:"overground", name:"Overground Walking", desc:"Coming soon"},
+  {id:"balance", name:"Balance Training", desc:"Coming soon"},
+  {id:"other", name:"Other Task-specific Movement", desc:"Coming soon"}];
+
+/* ---------- Data helpers ---------- */
+const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const newBout = () => ({walk:"",rest:"",spMin:"",spMax:"",spUnit:"meters/second",bws:"",dist:"",distUnit:"metres",people:"",parts:[],assist:"",
+  borg:"",bpS:"",bpD:"",hr:"",talk:"",fatigue:"",limb:[],railH:"",railUnit:"meters",braces:[],diff:[],guide:"",resist:""});
+const newNmes = () => ({target:"",phase:[],wave:"",freq:"",inten:"",pulse:""});
+const newSession = () => ({date:today(),goal:"",equip:"",totalDur:"",totalDist:"",totalDistUnit:"metres",bouts:[newBout()],nmes:[],comments:""});
+const toggle = (arr,v) => arr.includes(v) ? arr.filter(x=>x!==v) : [...arr,v];
+const has = v => v !== "" && v != null;
+
+const SEED = [
+  {id:"s1",activity:"Treadmill Walking",saved:"2026-11-24",date:"2026-11-24",goal:"Improve walking endurance",equip:"Treadmill with overhead harness",totalDur:"30",totalDist:"900",totalDistUnit:"metres",
+   bouts:[
+    {...newBout(),walk:"10",rest:"3",spMin:"0.3",spMax:"0.5",bws:"30",dist:"280",people:"2",parts:["Left leg","Right leg"],assist:ASSIST[2],borg:"11",hr:"98",bpS:"118",bpD:"76",talk:"I",fatigue:"No",limb:["Side rail"],railH:"0.9"},
+    {...newBout(),walk:"10",rest:"3",spMin:"0.3",spMax:"0.6",bws:"25",dist:"310",people:"1",parts:["Pelvis/trunk"],assist:ASSIST[1],borg:"13",hr:"108",talk:"II",fatigue:"No",limb:["Side rail"],railH:"0.9",diff:["Incline"]},
+    {...newBout(),walk:"6",rest:"",spMax:"0.5",bws:"25",dist:"170",people:"1",parts:["Pelvis/trunk"],assist:ASSIST[1],borg:"15",hr:"115",talk:"II",fatigue:"Yes"}],
+   nmes:[{target:"Tibialis anterior (right)",phase:["Swing"],wave:"Symmetric",freq:"30",inten:"25",pulse:"300"}],comments:"Fatigue in right leg near end of bout 3."},
+  {id:"s2",activity:"Treadmill Walking",saved:"2026-11-27",date:"2026-11-27",goal:"Practise faster walking speed",equip:"Robotic gait trainer",totalDur:"25",totalDist:"0.6",totalDistUnit:"miles",
+   bouts:[
+    {...newBout(),walk:"12",rest:"2",spMin:"1.0",spMax:"1.8",spUnit:"kilometers/hour",bws:"40",dist:"0.3",distUnit:"miles",people:"0",assist:ASSIST[4],borg:"9",talk:"I",fatigue:"No",guide:"60",resist:"10"},
+    {...newBout(),walk:"11",rest:"",spMax:"2.0",spUnit:"kilometers/hour",bws:"35",dist:"0.3",distUnit:"miles",people:"0",assist:ASSIST[3],borg:"11",hr:"102",fatigue:"No",guide:"50",resist:"15"}],
+   nmes:[],comments:""}];
+
+function validate(s){
+  const e=[];
+  if(!has(s.goal)) e.push("Goal of exercise");
+  if(!has(s.equip)) e.push("Technology and/or equipment used");
+  if(!has(s.totalDur)) e.push("Total duration of activity");
+  s.bouts.forEach((b,i)=>{
+    const n=`Bout ${i+1}: `;
+    if(!has(b.walk)) e.push(n+"Walk duration");
+    if(!has(b.spMax)) e.push(n+"Walking speed (max)");
+    if(!has(b.bws)) e.push(n+"% body weight support");
+    if(!has(b.dist)) e.push(n+"Distance walked");
+    if(!has(b.people)) e.push(n+"Number of people assisting");
+    if(!has(b.assist)) e.push(n+"Overall level of physical assistance");
+    if(!(has(b.borg)||has(b.bpS)||has(b.bpD)||has(b.hr)||has(b.talk))) e.push(n+"At least 1 measure of exertion (Borg, blood pressure, heart rate or talk test)");
+    if(!has(b.fatigue)) e.push(n+"Activity stopped due to muscle fatigue");
+  });
+  return e;
+}
+
+/* ---------- Small UI pieces ---------- */
+const Req = () => <span className="req" aria-hidden="true"> *</span>;
+
+function Field({id,label,req,hint,children}){
+  return <div className="field">
+    <label htmlFor={id}>{label}{req && <><Req/><span className="sr" style={{position:"absolute",left:-999}}> required</span></>}</label>
+    {hint && <div className="hint">{hint}</div>}
+    {children}
+  </div>;
+}
+function Num({id,value,onChange,placeholder}){
+  return <input id={id} type="text" inputMode="decimal" autoComplete="off" placeholder={placeholder} value={value}
+    onChange={e=>onChange(e.target.value.replace(/[^\d.]/g,""))}/>;
+}
+function Sel({id,value,onChange,options,placeholder="Select…"}){
+  return <select id={id} value={value} onChange={e=>onChange(e.target.value)}>
+    <option value="">{placeholder}</option>
+    {options.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return <option key={v} value={v}>{t}</option>})}
+  </select>;
+}
+function Chips({legend,req,options,value,onChange,name,radio}){
+  return <fieldset>
+    <legend>{legend}{req && <Req/>}</legend>
+    <div className="chips">
+      {options.map(o=>{
+        const on = radio ? value===o : value.includes(o);
+        return <label key={o} className={"chip"+(radio?" radio":"")}>
+          <input type={radio?"radio":"checkbox"} name={name} checked={on}
+            onChange={()=>onChange(radio?o:toggle(value,o))}/>
+          <span>{o}</span>
+        </label>;
+      })}
+    </div>
+  </fieldset>;
+}
+function Section({title,badge,open,children}){
+  return <details className="sec" open={open}>
+    <summary><span>{title}</span>{badge && <span className="badge">{badge}</span>}</summary>
+    <div className="secbody">{children}</div>
+  </details>;
+}
+function Header({title,onBack,backLabel="Back"}){
+  return <header className="hdr"><div className="hdr-in">
+    {onBack && <button className="back" onClick={onBack}>‹ {backLabel}</button>}
+    <h1>{title}</h1>
+  </div></header>;
+}
+
+/* ---------- Bout form ---------- */
+function BoutCard({i,b,set,remove,canRemove}){
+  const id = k => `b${i}-${k}`;
+  const p = k => v => set({[k]:v});
+  return <section className="card" aria-label={`Bout ${i+1}`}>
+    <div className="card-h">
+      <h3>Bout {i+1}</h3>
+      {canRemove && <button className="btn small" onClick={remove} aria-label={`Remove bout ${i+1}`}>Remove</button>}
+    </div>
+
+    <div className="grid">
+      <Field id={id("walk")} label="Walk duration (minutes)" req><Num id={id("walk")} value={b.walk} onChange={p("walk")}/></Field>
+      <Field id={id("rest")} label="Rest (minutes)"><Num id={id("rest")} value={b.rest} onChange={p("rest")}/></Field>
+    </div>
+
+    <fieldset>
+      <legend>Walking speed</legend>
+      <div className="grid">
+        <Field id={id("spMin")} label="Min (optional)"><Num id={id("spMin")} value={b.spMin} onChange={p("spMin")}/></Field>
+        <Field id={id("spMax")} label="Max" req><Num id={id("spMax")} value={b.spMax} onChange={p("spMax")}/></Field>
+        <Field id={id("spUnit")} label="Unit"><Sel id={id("spUnit")} value={b.spUnit} onChange={p("spUnit")} options={SPEED_UNITS} placeholder="Unit"/></Field>
+      </div>
+    </fieldset>
+
+    <div className="grid">
+      <Field id={id("bws")} label="% Body weight support" req><Sel id={id("bws")} value={b.bws} onChange={p("bws")} options={BWS}/></Field>
+      <Field id={id("dist")} label="Distance walked" req>
+        <div className="inline">
+          <Num id={id("dist")} value={b.dist} onChange={p("dist")}/>
+          <select aria-label="Distance unit" value={b.distUnit} onChange={e=>set({distUnit:e.target.value})}>
+            {DIST_UNITS.map(([v,t])=><option key={v} value={v}>{t}</option>)}
+          </select>
+        </div>
+      </Field>
+    </div>
+
+    <Field id={id("people")} label="Number of people assisting" req><Sel id={id("people")} value={b.people} onChange={v=>set({people:v,parts:v==="0"?[]:b.parts})} options={PEOPLE}/></Field>
+    {has(b.people) && b.people!=="0" &&
+      <Chips legend="Body parts assisted" options={PARTS} value={b.parts} onChange={p("parts")} name={id("parts")}/>}
+
+    <Field id={id("assist")} label="Overall level of physical assistance" req><Sel id={id("assist")} value={b.assist} onChange={p("assist")} options={ASSIST}/></Field>
+
+    <Section title="Measures of exertion" badge="At least 1 of 4 required" open>
+      <div className="grid">
+        <Field id={id("borg")} label="Borg Rating of Perceived Exertion"><Sel id={id("borg")} value={b.borg} onChange={p("borg")} options={BORG}/></Field>
+        <Field id={id("hr")} label="Heart rate (max), bpm"><Num id={id("hr")} value={b.hr} onChange={p("hr")}/></Field>
+      </div>
+      <fieldset>
+        <legend>Blood pressure (max), mmHg</legend>
+        <div className="inline">
+          <div><label htmlFor={id("bpS")} style={{fontWeight:400}}>Systolic</label><Num id={id("bpS")} value={b.bpS} onChange={p("bpS")}/></div>
+          <div><label htmlFor={id("bpD")} style={{fontWeight:400}}>Diastolic</label><Num id={id("bpD")} value={b.bpD} onChange={p("bpD")}/></div>
+        </div>
+      </fieldset>
+      <Field id={id("talk")} label="Talk test"><Sel id={id("talk")} value={b.talk} onChange={p("talk")} options={TALK}/></Field>
+      <Chips legend="Activity stopped due to muscle fatigue" req radio options={["Yes","No"]} value={b.fatigue} onChange={p("fatigue")} name={id("fatigue")}/>
+    </Section>
+
+    <Section title="Upper limb support, braces and added difficulty" badge="Optional">
+      <Chips legend="Upper limb support" options={LIMB} value={b.limb} onChange={p("limb")} name={id("limb")}/>
+      {b.limb.length>0 &&
+        <div className="grid">
+          <Field id={id("railH")} label="Rail height"><Num id={id("railH")} value={b.railH} onChange={p("railH")}/></Field>
+          <Field id={id("railUnit")} label="Rail height unit"><Sel id={id("railUnit")} value={b.railUnit} onChange={p("railUnit")} options={["meters","inches"]} placeholder="Unit"/></Field>
+        </div>}
+      <Chips legend="Braces" options={BRACES} value={b.braces} onChange={p("braces")} name={id("braces")}/>
+      <Chips legend="Additional levels of difficulty" options={DIFF} value={b.diff} onChange={p("diff")} name={id("diff")}/>
+    </Section>
+
+    <Section title="Robotic device (e.g. Lokomat)" badge="Optional">
+      <div className="grid">
+        <Field id={id("guide")} label="Guide force (N)"><Num id={id("guide")} value={b.guide} onChange={p("guide")}/></Field>
+        <Field id={id("resist")} label="Resistive force (N)"><Num id={id("resist")} value={b.resist} onChange={p("resist")}/></Field>
+      </div>
+    </Section>
+  </section>;
+}
+
+function TreadmillForm({s,setS,onCancel,onReview}){
+  const upd = patch => setS({...s,...patch});
+  const setBout = (i,patch) => upd({bouts:s.bouts.map((b,j)=>j===i?{...b,...patch}:b)});
+  const addBout = () => upd({bouts:[...s.bouts,newBout()]});
+  const copyBout = () => upd({bouts:[...s.bouts,{...s.bouts[s.bouts.length-1],parts:[...s.bouts[s.bouts.length-1].parts]}]});
+  const rmBout = i => upd({bouts:s.bouts.filter((_,j)=>j!==i)});
+  const setNmes = (i,patch) => upd({nmes:s.nmes.map((n,j)=>j===i?{...n,...patch}:n)});
+
+  return <>
+    <Header title="Treadmill Walking" onBack={onCancel} backLabel="Cancel"/>
+    <main id="main">
+      <p className="sub">Any walking practice completed on a treadmill. Fields marked <span className="req">*</span> are required.</p>
+
+      <section className="card" aria-label="Session overview">
+        <h3 style={{marginBottom:12}}>Session overview</h3>
+        <Field id="date" label="Session date"><input id="date" type="date" value={s.date} onChange={e=>upd({date:e.target.value})}/></Field>
+        <Field id="goal" label="Goal of exercise" req><input id="goal" type="text" value={s.goal} onChange={e=>upd({goal:e.target.value})} placeholder="e.g. Improve walking endurance"/></Field>
+        <Field id="equip" label="Technology and/or equipment used" req><input id="equip" type="text" value={s.equip} onChange={e=>upd({equip:e.target.value})} placeholder="e.g. Treadmill with overhead harness"/></Field>
+        <Field id="totalDur" label="Total duration of activity (minutes)" req><Num id="totalDur" value={s.totalDur} onChange={v=>upd({totalDur:v})}/></Field>
+        <Field id="totalDist" label="Total distance walked">
+          <div className="inline">
+            <Num id="totalDist" value={s.totalDist} onChange={v=>upd({totalDist:v})}/>
+            <select aria-label="Total distance unit" value={s.totalDistUnit} onChange={e=>upd({totalDistUnit:e.target.value})}>
+              {DIST_UNITS.map(([v,t])=><option key={v} value={v}>{t}</option>)}
+            </select>
+          </div>
+        </Field>
+      </section>
+
+      <Section title="Borg RPE scale reference" badge="Reference">
+        <table className="ref"><tbody>
+          {BORG.map(([v,t])=><tr key={v}><td>{v}</td><td>{BORG_LABELS[v]||""}</td></tr>)}
+        </tbody></table>
+      </Section>
+
+      <h2 style={{marginTop:20}}>Session details</h2>
+      {s.bouts.map((b,i)=>
+        <BoutCard key={i} i={i} b={b} set={patch=>setBout(i,patch)} remove={()=>rmBout(i)} canRemove={s.bouts.length>1}/>)}
+
+      <div className="stack" style={{marginTop:16}}>
+        <button className="btn navy" onClick={addBout}>+ Add another bout</button>
+        <button className="btn" onClick={copyBout}>Copy last bout as a new bout</button>
+      </div>
+
+      <h2 style={{marginTop:28}}>Additional measurements</h2>
+      <Section title="Neuromuscular electrical stimulation" badge="Optional">
+        {s.nmes.length===0 && <p className="sub">No stimulation recorded.</p>}
+        {s.nmes.map((n,i)=>
+          <div className="card" key={i} style={{background:"#fff"}}>
+            <div className="card-h"><h3>Stimulation {i+1}</h3>
+              <button className="btn small" onClick={()=>upd({nmes:s.nmes.filter((_,j)=>j!==i)})} aria-label={`Remove stimulation ${i+1}`}>Remove</button></div>
+            <Field id={`n${i}t`} label="Muscles/peripheral nerves targeted"><input id={`n${i}t`} type="text" value={n.target} onChange={e=>setNmes(i,{target:e.target.value})}/></Field>
+            <Chips legend="Phase of gait cycle targeted" options={PHASE} value={n.phase} onChange={v=>setNmes(i,{phase:v})} name={`n${i}p`}/>
+            <Field id={`n${i}w`} label="Waveform"><Sel id={`n${i}w`} value={n.wave} onChange={v=>setNmes(i,{wave:v})} options={WAVE}/></Field>
+            <div className="grid">
+              <Field id={`n${i}f`} label="Frequency (Hz or pps)"><Num id={`n${i}f`} value={n.freq} onChange={v=>setNmes(i,{freq:v})}/></Field>
+              <Field id={`n${i}i`} label="Intensity (mA)"><Num id={`n${i}i`} value={n.inten} onChange={v=>setNmes(i,{inten:v})}/></Field>
+              <Field id={`n${i}u`} label="Pulse duration (µs)"><Num id={`n${i}u`} value={n.pulse} onChange={v=>setNmes(i,{pulse:v})}/></Field>
+            </div>
+          </div>)}
+        <button className="btn" onClick={()=>upd({nmes:[...s.nmes,newNmes()]})}>+ Add stimulation</button>
+      </Section>
+
+      <Field id="comments" label="Comments"><textarea id="comments" value={s.comments} onChange={e=>upd({comments:e.target.value})}/></Field>
+    </main>
+    <div className="bar"><div className="bar-in">
+      <button className="btn" onClick={onCancel}>Cancel</button>
+      <button className="btn primary" onClick={onReview}>Review and save</button>
+    </div></div>
+  </>;
+}
+
+/* ---------- Read-only summary ---------- */
+const fmtDate = d => { try { return new Date(d+"T12:00:00").toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}); } catch(e){ return d; } };
+const Row = ({k,v}) => (has(v) && !(Array.isArray(v)&&!v.length)) ? <div className="row"><dt>{k}</dt><dd>{Array.isArray(v)?v.join(", "):v}</dd></div> : null;
+const withUnit = (v,u) => has(v) ? `${v} ${u}` : "";
+
+function Summary({s}){
+  return <>
+    <section className="card">
+      <h3 style={{marginBottom:8}}>Session overview</h3>
+      <dl>
+        <Row k="Date" v={fmtDate(s.date)}/>
+        <Row k="Goal of exercise" v={s.goal}/>
+        <Row k="Equipment used" v={s.equip}/>
+        <Row k="Total duration" v={withUnit(s.totalDur,"minutes")}/>
+        <Row k="Total distance" v={withUnit(s.totalDist,s.totalDistUnit)}/>
+      </dl>
+    </section>
+    {s.bouts.map((b,i)=>
+      <section className="card" key={i}>
+        <h3 style={{marginBottom:8}}>Bout {i+1}</h3>
+        <dl>
+          <Row k="Walk duration" v={withUnit(b.walk,"min")}/>
+          <Row k="Rest" v={withUnit(b.rest,"min")}/>
+          <Row k="Walking speed" v={has(b.spMax)? `${has(b.spMin)?b.spMin+" to ":"up to "}${b.spMax} ${b.spUnit}`:""}/>
+          <Row k="Body weight support" v={has(b.bws)?b.bws+"%":""}/>
+          <Row k="Distance walked" v={withUnit(b.dist,b.distUnit)}/>
+          <Row k="People assisting" v={b.people}/>
+          <Row k="Body parts assisted" v={b.parts}/>
+          <Row k="Physical assistance" v={b.assist}/>
+          <Row k="Borg RPE" v={has(b.borg)?(BORG.find(x=>x[0]===b.borg)||[0,b.borg])[1]:""}/>
+          <Row k="Heart rate (max)" v={withUnit(b.hr,"bpm")}/>
+          <Row k="Blood pressure (max)" v={(has(b.bpS)||has(b.bpD))?`${b.bpS||"?"}/${b.bpD||"?"} mmHg`:""}/>
+          <Row k="Talk test" v={has(b.talk)?"Stage "+b.talk:""}/>
+          <Row k="Stopped due to muscle fatigue" v={b.fatigue}/>
+          <Row k="Upper limb support" v={b.limb}/>
+          <Row k="Rail height" v={withUnit(b.railH,b.railUnit)}/>
+          <Row k="Braces" v={b.braces}/>
+          <Row k="Added difficulty" v={b.diff}/>
+          <Row k="Guide force" v={withUnit(b.guide,"N")}/>
+          <Row k="Resistive force" v={withUnit(b.resist,"N")}/>
+        </dl>
+      </section>)}
+    {s.nmes.length>0 && <section className="card">
+      <h3 style={{marginBottom:8}}>Neuromuscular electrical stimulation</h3>
+      {s.nmes.map((n,i)=><dl key={i} style={{marginBottom:10}}>
+        <Row k="Target" v={n.target}/><Row k="Gait phase" v={n.phase}/><Row k="Waveform" v={n.wave}/>
+        <Row k="Frequency" v={withUnit(n.freq,"Hz")}/><Row k="Intensity" v={withUnit(n.inten,"mA")}/><Row k="Pulse duration" v={withUnit(n.pulse,"µs")}/>
+      </dl>)}
+    </section>}
+    {has(s.comments) && <section className="card"><h3 style={{marginBottom:8}}>Comments</h3><p style={{margin:0}}>{s.comments}</p></section>}
+  </>;
+}
+
+/* ---------- Screens ---------- */
+function Home({count,onLog,onView}){
+  return <>
+    <Header title="ABT Tracker"/>
+    <main id="main">
+      <div className="hero">
+        <svg className="logo" viewBox="0 0 84 84" role="img" aria-label="ABT Tracker logo">
+          <rect width="84" height="84" rx="20" fill="#0B2545"/>
+          <path d="M16 56h14l8-22 10 30 8-18h12" fill="none" stroke="#5FD3D3" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+        <h2>Activity-Based Therapy Tracker</h2>
+        <p>Record rehabilitation sessions quickly and consistently.</p>
+      </div>
+      <div className="stack">
+        <button className="btn primary" onClick={onLog}>Log Activity</button>
+        <button className="btn" onClick={onView}>View Recorded Sessions ({count})</button>
+      </div>
+      <p className="note" style={{marginTop:24}}>Proof of concept. All sample data is fictional. Sessions are kept only in this browser and are not sent anywhere.</p>
+    </main>
+  </>;
+}
+
+function Select({onPick,onBack}){
+  return <>
+    <Header title="Choose an activity" onBack={onBack}/>
+    <main id="main">
+      <p className="sub">Select the type of activity to record.</p>
+      <div className="stack">
+        {ACTIVITIES.map(a=>
+          <button key={a.id} className={"act"+(a.on?" on":"")} disabled={!a.on} onClick={()=>a.on&&onPick(a.id)}>
+            <span><strong>{a.name}</strong><br/><span className="meta">{a.desc}</span></span>
+            {a.on ? <span className="pill">Available</span> : <span className="pill soon">Coming soon</span>}
+          </button>)}
+      </div>
+    </main>
+  </>;
+}
+
+function Review({s,onBack,onSave}){
+  const errs = validate(s);
+  return <>
+    <Header title="Review session" onBack={onBack} backLabel="Edit"/>
+    <main id="main">
+      {errs.length>0
+        ? <div className="errs" role="alert"><strong>{errs.length} required item{errs.length>1?"s":""} missing</strong>
+            <ul>{errs.map((e,i)=><li key={i}>{e}</li>)}</ul></div>
+        : <p className="note ok">All required fields are complete. Check the details, then save.</p>}
+      <Summary s={s}/>
+    </main>
+    <div className="bar"><div className="bar-in">
+      <button className="btn" onClick={onBack}>Back to edit</button>
+      <button className="btn primary" disabled={errs.length>0} onClick={onSave}>Save session</button>
+    </div></div>
+  </>;
+}
+
+function Sessions({list,onOpen,onBack,banner}){
+  return <>
+    <Header title="Recorded sessions" onBack={onBack} backLabel="Home"/>
+    <main id="main">
+      {banner && <p className="note ok" role="status">{banner}</p>}
+      {list.length===0 && <p className="sub">No sessions recorded yet.</p>}
+      <div style={{marginTop:banner?16:0}}>
+        {list.map(s=>
+          <button key={s.id} className="sess" onClick={()=>onOpen(s)}>
+            <strong>{fmtDate(s.date)} · {s.activity}</strong><br/>
+            <span className="meta">{s.goal}</span><br/>
+            <span className="meta">{s.bouts.length} bout{s.bouts.length>1?"s":""} · {s.totalDur} min · {s.equip}</span>
+          </button>)}
+      </div>
+    </main>
+  </>;
+}
+
+function Detail({s,onBack}){
+  return <>
+    <Header title={`${fmtDate(s.date)} session`} onBack={onBack} backLabel="Sessions"/>
+    <main id="main"><Summary s={s}/></main>
+  </>;
+}
+
+/* ---------- App ---------- */
+function App(){
+  const [screen,setScreen] = useState("home");
+  const [draft,setDraft] = useState(newSession());
+  const [list,setList] = useState(()=>{ try{ const r=localStorage.getItem("abt-sessions"); if(r) return JSON.parse(r); }catch(e){} return SEED; });
+  const [open,setOpen] = useState(null);
+  const [banner,setBanner] = useState("");
+  useEffect(()=>{ try{ localStorage.setItem("abt-sessions",JSON.stringify(list)); }catch(e){} },[list]);
+  useEffect(()=>{ window.scrollTo(0,0); const m=document.getElementById("main"); if(m){m.setAttribute("tabindex","-1");m.focus({preventScroll:true});} },[screen]);
+
+  const go = s => { setBanner(""); setScreen(s); };
+  const save = () => {
+    setList([{...draft,id:"s"+Date.now(),activity:"Treadmill Walking",saved:today()},...list]);
+    setDraft(newSession()); setBanner("Session saved."); setScreen("sessions");
+  };
+
+  if(screen==="home") return <Home count={list.length} onLog={()=>go("select")} onView={()=>go("sessions")}/>;
+  if(screen==="select") return <Select onBack={()=>go("home")} onPick={()=>go("form")}/>;
+  if(screen==="form") return <TreadmillForm s={draft} setS={setDraft} onCancel={()=>{setDraft(newSession());go("home");}} onReview={()=>go("review")}/>;
+  if(screen==="review") return <Review s={draft} onBack={()=>go("form")} onSave={save}/>;
+  if(screen==="sessions") return <Sessions list={list} banner={banner} onBack={()=>go("home")} onOpen={s=>{setOpen(s);go("detail");}}/>;
+  if(screen==="detail") return <Detail s={open} onBack={()=>go("sessions")}/>;
+  return null;
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
